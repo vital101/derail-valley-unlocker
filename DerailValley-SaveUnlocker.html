@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derail Valley Save Unlocker</title>
+<style>
+  :root {
+    --bg: #14181f; --panel: #1c2230; --panel2: #232b3d; --border: #33405a;
+    --text: #e6ebf4; --muted: #9aa7bd; --accent: #ffb347; --ok: #4caf7d; --err: #e06666;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h1 .accent { color: var(--accent); }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .panel h2 { font-size: 16px; margin: 0 0 8px; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; }
+  code {
+    background: var(--panel2); padding: 1px 6px; border-radius: 4px; color: var(--accent);
+    word-break: break-all;
+  }
+  #drop {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 36px 20px; text-align: center;
+    background: var(--panel); transition: border-color .15s, background .15s; cursor: pointer;
+  }
+  #drop.over { border-color: var(--accent); background: #2a2f3a; }
+  #drop .big { font-size: 17px; margin-bottom: 6px; }
+  #drop .small { color: var(--muted); font-size: 13px; }
+  .btns { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  button {
+    background: var(--accent); color: #1a1a1a; border: none; border-radius: 7px;
+    padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .45; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .chip.ok { background: rgba(76,175,125,.18); color: var(--ok); }
+  .chip.done { background: rgba(154,167,189,.18); color: var(--muted); }
+  .chip.err { background: rgba(224,102,102,.18); color: var(--err); }
+  .chip.busy { background: rgba(255,179,71,.18); color: var(--accent); }
+  .detail { color: var(--muted); font-size: 12.5px; }
+  a.dl { color: var(--accent); text-decoration: none; white-space: nowrap; }
+  a.dl:hover { text-decoration: underline; }
+  #summary { display: none; align-items: center; gap: 14px; flex-wrap: wrap; }
+  #summary .count { font-weight: 700; }
+  .warn { color: var(--accent); }
+  details { color: var(--muted); font-size: 13.5px; }
+  details summary { cursor: pointer; color: var(--text); font-weight: 600; margin-bottom: 6px; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .hidden { display: none !important; }
+  #fileList td:first-child { word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Derail Valley <span class="accent">Save Unlocker</span></h1>
+  <div class="sub">Unlocks all train licenses, job licenses, garages and keys in your save files — so every train shows up in the sandbox/FreeRoam spawner.</div>
+
+  <div class="panel">
+    <h2>1. Get your files</h2>
+    <div>Close Derail Valley first, then grab your profile folder:</div>
+    <div style="margin: 8px 0;"><code>%AppData%\LocalLow\Altfuture\Derail Valley\Users</code>
+      <span class="detail">(Win+R, paste that path, Enter — make a backup copy of <code>Users</code> first)</span></div>
+    <div class="detail">You need the <code>*.save</code> files inside each session's <code>Saves</code> folder, and <code>userData.json</code>.</div>
+  </div>
+
+  <div id="drop">
+    <div class="big">Drop files or folders here</div>
+    <div class="small"><code>*.save</code> files &nbsp;·&nbsp; <code>userData.json</code> &nbsp;·&nbsp; the whole <code>Users</code> folder</div>
+    <div class="btns">
+      <button type="button" id="pickFiles">Choose files…</button>
+      <button type="button" id="pickFolder" class="secondary">Choose folder…</button>
+      <input type="file" id="files" multiple class="hidden" accept=".save,.json">
+      <input type="file" id="folder" webkitdirectory directory class="hidden">
+    </div>
+  </div>
+
+  <div class="panel" id="summary">
+    <span class="count" id="sumText"></span>
+    <button type="button" id="dlZip">Download all as ZIP</button>
+    <button type="button" id="clear" class="secondary">Clear</button>
+  </div>
+
+  <div class="panel hidden" id="resultsPanel">
+    <h2>2. Results</h2>
+    <table>
+      <thead><tr><th>File</th><th>Status</th><th>Details</th><th></th></tr></thead>
+      <tbody id="fileList"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>3. Put the files back</h2>
+    <ul>
+      <li>Replace the files in <code>%AppData%\LocalLow\Altfuture\Derail Valley\Users</code> with the patched ones (keep the folder structure — the ZIP preserves it; if you uploaded the <code>Users</code> folder, extract the ZIP into <code>...\Derail Valley\</code>).</li>
+      <li>If Steam Cloud is enabled for the game, turn it off in the game's Steam properties first, or it may overwrite your files.</li>
+      <li>Start Derail Valley and load the session — every locomotive and wagon is now in the spawner.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>How it works &amp; privacy</summary>
+      <ul>
+        <li><b>100% local.</b> This is a single HTML file with no network calls. Your save files never leave your browser.</li>
+        <li>Current game version (PAKY format): each <code>.save</code> is a <code>PAKY</code> container; the main chunk is AES-256-CBC encrypted JSON. The key is derived with .NET's <code>PasswordDeriveBytes</code> (SHA-1, 100 iterations, null salt) from a passphrase compiled into the game — replicated here with the Web Crypto API. The tool decrypts the chunk, writes the full license/garage/key lists into <code>Licenses_General</code>, <code>Licenses_Jobs</code>, <code>Garages</code> and <code>Unlocked_items</code>, re-encrypts and repacks the container.</li>
+        <li><code>userData.json</code> gets an encrypted <code>Progression_state</code> entry (key derived from your profile <code>Signature</code> + <code>"_salty"</code>) containing all unlocked licenses, garages and items, which is what gates "career-only" content in FreeRoam.</li>
+        <li>Every patched file is re-decrypted and verified before it is offered for download. Old (pre-"Simulator") base64 savefiles are not supported.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="sub" style="margin-top:14px;">Single-file build · works offline (save this page and open it in any modern browser) · Chrome/Edge/Firefox/Safari</div>
+</div>
+
+<script>/* Derail Valley save unlocker - core logic.
+ * Works in browser (window.DVCore) and Node (module.exports).
+ * 100% client-side: .NET PasswordDeriveBytes + AES-256-CBC replicated with Web Crypto.
+ */
+(function (root, factory) {
+  const mod = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = mod;
+  else root.DVCore = mod;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const IV_TEXT = 'pemgail9uzpgzl88';
+  const SAVE_PASS = 'WeDidntSecureThisVeryWell!!1';
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+
+  const GENERAL = ['TrainDriver','DE2','DE6','SH282','S060','DH4','DM3','ManualService','ConcurrentJobs1','ConcurrentJobs2','MultipleUnit','Dispatcher1','MuseumCitySouth'];
+  const JOBS = ['Basic','Hazmat1','Hazmat2','Hazmat3','Military1','Military2','Military3','FreightHaul','Shunting','LogisticalHaul','TrainLength1','TrainLength2','Fragile'];
+  const GARAGES = ['Bob','Caboose','DE6_Slug','DM1U','MuseumFlatbedShort','DE2Relic','DE6Relic','DH4Relic','DM3Relic','S282Relic','S060Relic'];
+  const ITEMS = ['Key','KeyCaboose','KeyDE6Slug','KeyDM1U'];
+
+  function concat(...arrays) {
+    const len = arrays.reduce((a, b) => a + b.length, 0);
+    const out = new Uint8Array(len);
+    let off = 0;
+    for (const a of arrays) { out.set(a, off); off += a.length; }
+    return out;
+  }
+
+  async function sha1(data) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-1', data));
+  }
+
+  // .NET PasswordDeriveBytes(password, salt=null).GetBytes(cb) - SHA1, 100 iterations, null salt.
+  async function passwordDeriveBytes(passUtf8, cb, salt, iterations) {
+    salt = salt || null;
+    iterations = iterations || 100;
+    let base = await sha1(salt ? concat(passUtf8, salt) : passUtf8);
+    for (let i = 1; i < iterations - 1; i++) base = await sha1(base);
+    const out = new Uint8Array(cb);
+    let ib = 0, prefix = 0;
+    while (ib < cb) {
+      const input = prefix === 0 ? base : concat(te.encode(String(prefix)), base);
+      const h = await sha1(input);
+      const n = Math.min(20, cb - ib);
+      out.set(h.subarray(0, n), ib);
+      ib += n;
+      prefix++;
+    }
+    return out;
+  }
+
+  async function deriveKey(passString) {
+    return passwordDeriveBytes(te.encode(passString), 32, null, 100);
+  }
+
+  const IV = te.encode(IV_TEXT);
+
+  async function aesKey(keyBytes) {
+    return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-CBC' }, false, ['encrypt', 'decrypt']);
+  }
+
+  async function decryptBytes(cipher, keyBytes) {
+    const key = await aesKey(keyBytes);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: IV }, key, cipher));
+  }
+
+  async function encryptBytes(plain, keyBytes) {
+    const key = await aesKey(keyBytes);
+    return new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv: IV }, key, plain));
+  }
+
+  function b64encode(bytes) {
+    let bin = '';
+    const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    }
+    return btoa(bin);
+  }
+
+  function b64decode(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // ---------- PAKY container ----------
+
+  function parsePaky(data) {
+    const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    if (td.decode(data.subarray(0, 4)) !== 'PAKY') throw new Error('Not a PAKY file (bad magic)');
+    let off = 5;
+    let appMagic = '';
+    while (data[off] !== 0) { appMagic += String.fromCharCode(data[off]); off++; }
+    off++;
+    const pkgVersion = data[off]; off += 2;
+    const appVersion = data[off]; off += 2;
+    const count = dv.getInt32(off, true); off += 4;
+    const chunks = [];
+    for (let i = 0; i < count; i++) {
+      const type = dv.getInt32(off, true); off += 4;
+      const start = Number(dv.getBigInt64(off, true)); off += 8;
+      const end = Number(dv.getBigInt64(off, true)); off += 8;
+      chunks.push({ type, start, end, data: data.slice(start, end) });
+    }
+    return { appMagic, pkgVersion, appVersion, chunks };
+  }
+
+  function packPaky(chunks, appMagic, appVersion) {
+    const magic = te.encode('PAKY');
+    const am = te.encode(appMagic);
+    const count = chunks.length;
+    let headerLen = magic.length + 1 + am.length + 1 + 1 + 1 + 1 + 1 + 4 + count * 20 + 1;
+    const total = headerLen + chunks.reduce((a, c) => a + c.data.length, 0);
+    const out = new Uint8Array(total);
+    const dv = new DataView(out.buffer);
+    let off = 0;
+    out.set(magic, off); off += magic.length;
+    out[off++] = 0;
+    out.set(am, off); off += am.length;
+    out[off++] = 0;
+    out[off++] = 1; out[off++] = 0;          // package version 1
+    out[off++] = appVersion; out[off++] = 0; // app version
+    dv.setInt32(off, count, true); off += 4;
+    let pos = headerLen;
+    for (const c of chunks) {
+      dv.setInt32(off, c.type, true); off += 4;
+      dv.setBigInt64(off, BigInt(pos), true); off += 8;
+      dv.setBigInt64(off, BigInt(pos + c.data.length), true); off += 8;
+      pos += c.data.length;
+    }
+    out[off++] = 0;
+    for (const c of chunks) { out.set(c.data, off); off += c.data.length; }
+    return out;
+  }
+
+  // ---------- patching ----------
+
+  function arrJson(ids) {
+    return '[' + ids.map(i => JSON.stringify(i)).join(',') + ']';
+  }
+
+  function union(existing, add) {
+    const set = new Set(existing || []);
+    for (const x of add) set.add(x);
+    return [...set];
+  }
+
+  function replaceArray(json, key, valueArr) {
+    const re = new RegExp('"' + key + '"\\s*:\\s*\\[[^\\]]*\\]');
+    const repl = '"' + key + '":' + arrJson(valueArr);
+    if (re.test(json)) return json.replace(re, repl);
+    return null; // key absent
+  }
+
+  function getArray(json, key) {
+    const m = json.match(new RegExp('"' + key + '"\\s*:\\s*(\\[[^\\]]*\\])'));
+    if (!m) return null;
+    try { return JSON.parse(m[1]); } catch (e) { return null; }
+  }
+
+  function patchSaveJson(json) {
+    const before = {
+      Licenses_General: getArray(json, 'Licenses_General') || [],
+      Licenses_Jobs: getArray(json, 'Licenses_Jobs') || [],
+      Garages: getArray(json, 'Garages') || [],
+      Unlocked_items: getArray(json, 'Unlocked_items') || [],
+    };
+    let out = replaceArray(json, 'Licenses_General', GENERAL);
+    if (out === null) throw new Error('save JSON has no Licenses_General array - not a Derail Valley save?');
+    out = replaceArray(out, 'Licenses_Jobs', JOBS);
+    out = replaceArray(out, 'Garages', GARAGES);
+    const items = union(before.Unlocked_items, ITEMS);
+    if (/"Unlocked_items"/.test(out)) {
+      out = replaceArray(out, 'Unlocked_items', items);
+    } else {
+      // key absent: insert right after the Garages array
+      out = out.replace(/("Garages":\[[^\]]*\])/, '$1,"Unlocked_items":' + arrJson(items));
+    }
+    return {
+      json: out,
+      added: {
+        Licenses_General: GENERAL.filter(x => !before.Licenses_General.includes(x)),
+        Licenses_Jobs: JOBS.filter(x => !before.Licenses_Jobs.includes(x)),
+        Garages: GARAGES.filter(x => !before.Garages.includes(x)),
+        Unlocked_items: ITEMS.filter(x => !before.Unlocked_items.includes(x)),
+      },
+    };
+  }
+
+  // Patch a .save file. Returns { bytes, report }.
+  async function patchSaveFile(bytes) {
+    const pak = parsePaky(bytes);
+    const main = pak.chunks.find(c => c.type === 1);
+    if (!main) throw new Error('PAKY package has no main data chunk (type 1)');
+    const key = await deriveKey(SAVE_PASS);
+    let plain;
+    try {
+      plain = await decryptBytes(main.data, key);
+    } catch (e) {
+      throw new Error('could not decrypt main chunk (not a current-version DV save?)');
+    }
+    const json = td.decode(plain);
+    let parsed;
+    try { parsed = JSON.parse(json); } catch (e) { throw new Error('decrypted chunk is not JSON'); }
+    const patched = patchSaveJson(json);
+    main.data = await encryptBytes(te.encode(patched.json), key);
+    const outBytes = packPaky(pak.chunks, pak.appMagic, pak.appVersion);
+    // verify
+    const chk = parsePaky(outBytes);
+    const vjson = td.decode(await decryptBytes(chk.chunks.find(c => c.type === 1).data, key));
+    const ok = GENERAL.every(x => (getArray(vjson, 'Licenses_General') || []).includes(x))
+      && JOBS.every(x => (getArray(vjson, 'Licenses_Jobs') || []).includes(x))
+      && GARAGES.every(x => (getArray(vjson, 'Garages') || []).includes(x));
+    if (!ok) throw new Error('verification failed after repack');
+    return {
+      bytes: outBytes,
+      report: {
+        kind: 'save',
+        gameMode: parsed.Game_mode || null,
+        total: { licenses: GENERAL.length, jobLicenses: JOBS.length, garages: GARAGES.length, items: ITEMS.length },
+        added: patched.added,
+        verified: true,
+      },
+    };
+  }
+
+  // Patch userData.json. Returns { bytes, report }.
+  async function patchUserDataFile(bytes) {
+    const obj = JSON.parse(td.decode(bytes));
+    if (!obj.Signature) throw new Error('userData.json has no Signature field');
+    const key = await deriveKey(obj.Signature + '_salty');
+    obj.GameData = obj.GameData || {};
+    let prog = null;
+    if (obj.GameData.Progression_state) {
+      try {
+        prog = JSON.parse(td.decode(await decryptBytes(b64decode(obj.GameData.Progression_state), key)));
+      } catch (e) { prog = null; }
+    }
+    prog = prog || {};
+    prog.Unlocked_general_licenses = union(prog.Unlocked_general_licenses, GENERAL);
+    prog.Unlocked_job_licenses = union(prog.Unlocked_job_licenses, JOBS);
+    prog.Unlocked_garages = union(prog.Unlocked_garages, GARAGES);
+    prog.Unlocked_items = union(prog.Unlocked_items, ITEMS);
+    obj.GameData.Progression_state = b64encode(await encryptBytes(te.encode(JSON.stringify(prog)), key));
+    const outBytes = te.encode(JSON.stringify(obj, null, 2));
+    // verify
+    const chk = JSON.parse(td.decode(outBytes));
+    const vprog = JSON.parse(td.decode(await decryptBytes(b64decode(chk.GameData.Progression_state), key)));
+    const ok = GENERAL.every(x => vprog.Unlocked_general_licenses.includes(x))
+      && GARAGES.every(x => vprog.Unlocked_garages.includes(x))
+      && ITEMS.every(x => vprog.Unlocked_items.includes(x));
+    if (!ok) throw new Error('verification failed for Progression_state');
+    return {
+      bytes: outBytes,
+      report: {
+        kind: 'userData',
+        user: obj.Name || null,
+        total: { licenses: GENERAL.length, jobLicenses: JOBS.length, garages: GARAGES.length, items: ITEMS.length },
+        verified: true,
+      },
+    };
+  }
+
+  // Classify and patch one uploaded file. name = file name, relPath = path inside Users folder if known.
+  async function processFile(name, relPath, bytes) {
+    const lower = name.toLowerCase();
+    if (lower.endsWith('.save')) {
+      const r = await patchSaveFile(bytes);
+      return { name, relPath: relPath || name, ...r, outName: name };
+    }
+    if (lower === 'userdata.json' || lower.endsWith('/userdata.json')) {
+      const r = await patchUserDataFile(bytes);
+      return { name, relPath: relPath || name, ...r, outName: 'userData.json' };
+    }
+    throw new Error('unsupported file type (want *.save or userData.json from the current game version)');
+  }
+
+  // ---------- minimal store-only ZIP writer ----------
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(data) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function dosDateTime(d) {
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const date = (((d.getFullYear() - 1980) & 0x7F) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    return { time, date };
+  }
+
+  function makeZip(entries) {
+    // entries: [{name, data:Uint8Array}]
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    const now = dosDateTime(new Date());
+    for (const e of entries) {
+      const nameBytes = te.encode(e.name);
+      const crc = crc32(e.data);
+      const local = new Uint8Array(30 + nameBytes.length + e.data.length);
+      const dv = new DataView(local.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true); // UTF-8 flag
+      dv.setUint16(8, 0, true);      // store
+      dv.setUint16(10, now.time, true);
+      dv.setUint16(12, now.date, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, e.data.length, true);
+      dv.setUint32(22, e.data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+      local.set(e.data, 30 + nameBytes.length);
+      parts.push(local);
+
+      const cen = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, now.time, true);
+      cv.setUint16(14, now.date, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, e.data.length, true);
+      cv.setUint32(24, e.data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      cen.set(nameBytes, 46);
+      central.push(cen);
+
+      offset += local.length;
+    }
+    const cdSize = central.reduce((a, c) => a + c.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return concat(...parts, ...central, eocd);
+  }
+
+  return {
+    GENERAL, JOBS, GARAGES, ITEMS,
+    SAVE_PASS, IV_TEXT,
+    te, td, concat,
+    passwordDeriveBytes, deriveKey, decryptBytes, encryptBytes,
+    b64encode, b64decode,
+    parsePaky, packPaky,
+    patchSaveFile, patchUserDataFile, processFile,
+    makeZip, crc32,
+  };
+});
+</script>
+<script>/* UI wiring for the Derail Valley Save Unlocker. Requires DVCore (inlined above). */
+(function () {
+  'use strict';
+  const C = window.DVCore;
+
+  const drop = document.getElementById('drop');
+  const filesInput = document.getElementById('files');
+  const folderInput = document.getElementById('folder');
+  const pickFiles = document.getElementById('pickFiles');
+  const pickFolder = document.getElementById('pickFolder');
+  const fileList = document.getElementById('fileList');
+  const resultsPanel = document.getElementById('resultsPanel');
+  const summary = document.getElementById('summary');
+  const sumText = document.getElementById('sumText');
+  const dlZip = document.getElementById('dlZip');
+  const clearBtn = document.getElementById('clear');
+
+  const results = []; // {name, relPath, status: 'ok'|'done'|'err', detail, bytes, outName, blobUrl}
+
+  pickFiles.addEventListener('click', () => filesInput.click());
+  pickFolder.addEventListener('click', () => folderInput.click());
+  drop.addEventListener('click', (e) => { if (e.target === drop || e.target.closest('.btns') === null) filesInput.click(); });
+  filesInput.addEventListener('change', () => handleFiles([...filesInput.files]));
+  folderInput.addEventListener('change', () => handleFiles([...folderInput.files]));
+
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => {
+    const items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      const entries = [...items].map(i => i.webkitGetAsEntry()).filter(Boolean);
+      const files = [];
+      const walk = (entry, path) => {
+        if (entry.isFile) {
+          entry.file((f) => {
+            Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name });
+            files.push(f);
+            if (files.length === entries.length) handleFiles(files);
+          });
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader();
+          const readAll = () => reader.readEntries((batch) => {
+            if (!batch.length) return;
+            batch.forEach(en => walk(en, path + entry.name + '/'));
+            readAll();
+          });
+          readAll();
+        }
+      };
+      let pending = entries.length;
+      entries.forEach(en => walk(en, ''));
+      // fallback if async walk didn't collect (count check is unreliable); also handle plain files
+      const plain = [...e.dataTransfer.files];
+      if (plain.length && !files.length) handleFiles(plain);
+    } else {
+      handleFiles([...e.dataTransfer.files]);
+    }
+  });
+
+  async function handleFiles(fileArr) {
+    const interesting = fileArr.filter(f => /\.save$/i.test(f.name) || /userdata\.json$/i.test(f.name));
+    if (!interesting.length) return;
+    for (const f of interesting) await addFile(f);
+    render();
+  }
+
+  async function addFile(f) {
+    const relPath = f.webkitRelativePath || f.name;
+    const row = { name: f.name, relPath, status: 'busy', detail: 'processing…', bytes: null };
+    results.push(row);
+    render();
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const r = await C.processFile(f.name, relPath, bytes);
+      row.status = 'ok';
+      row.bytes = r.bytes;
+      row.outName = r.outName;
+      const a = r.report.added;
+      const addedBits = [];
+      if (a && a.Licenses_General && a.Licenses_General.length) addedBits.push('licenses +' + a.Licenses_General.join(','));
+      if (a && a.Licenses_Jobs && a.Licenses_Jobs.length) addedBits.push('job licenses +' + a.Licenses_Jobs.join(','));
+      if (a && a.Garages && a.Garages.length) addedBits.push('garages +' + a.Garages.join(','));
+      if (a && a.Unlocked_items && a.Unlocked_items.length) addedBits.push('items +' + a.Unlocked_items.join(','));
+      const mode = r.report.gameMode ? ' (' + r.report.gameMode + ')' : '';
+      row.detail = (addedBits.length ? addedBits.join(' · ') : 'already fully unlocked') + mode + ' — verified';
+      if (!addedBits.length) row.status = 'done';
+      const blob = new Blob([r.bytes], { type: 'application/octet-stream' });
+      row.blobUrl = URL.createObjectURL(blob);
+    } catch (e) {
+      row.status = 'err';
+      row.detail = e.message;
+    }
+    render();
+  }
+
+  function render() {
+    fileList.innerHTML = '';
+    for (const r of results) {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      tdName.textContent = r.relPath;
+      tdName.title = r.name;
+      const tdStatus = document.createElement('td');
+      const chip = document.createElement('span');
+      chip.className = 'chip ' + (r.status === 'ok' ? 'ok' : r.status === 'done' ? 'done' : r.status === 'err' ? 'err' : 'busy');
+      chip.textContent = r.status === 'ok' ? 'Patched' : r.status === 'done' ? 'Already unlocked' : r.status === 'err' ? 'Error' : 'Working…';
+      tdStatus.appendChild(chip);
+      const tdDetail = document.createElement('td');
+      tdDetail.className = 'detail';
+      tdDetail.textContent = r.detail;
+      const tdDl = document.createElement('td');
+      if (r.blobUrl) {
+        const a = document.createElement('a');
+        a.className = 'dl';
+        a.href = r.blobUrl;
+        a.download = r.outName || r.name;
+        a.textContent = 'Download';
+        tdDl.appendChild(a);
+      }
+      tr.appendChild(tdName); tr.appendChild(tdStatus); tr.appendChild(tdDetail); tr.appendChild(tdDl);
+      fileList.appendChild(tr);
+    }
+    resultsPanel.classList.toggle('hidden', results.length === 0);
+    const okCount = results.filter(r => r.status === 'ok' || r.status === 'done').length;
+    const errCount = results.filter(r => r.status === 'err').length;
+    summary.style.display = results.length ? 'flex' : 'none';
+    sumText.textContent = results.length + ' file(s): ' + okCount + ' patched/ready' + (errCount ? ', ' + errCount + ' failed' : '');
+    dlZip.disabled = okCount === 0;
+  }
+
+  dlZip.addEventListener('click', () => {
+    const entries = results.filter(r => r.bytes).map(r => ({ name: r.relPath, data: r.bytes }));
+    if (!entries.length) return;
+    const zip = C.makeZip(entries);
+    const blob = new Blob([zip], { type: 'application/zip' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'derail-valley-unlocked.zip';
+    a.click();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    results.forEach(r => { if (r.blobUrl) URL.revokeObjectURL(r.blobUrl); });
+    results.length = 0;
+    render();
+  });
+})();
+</script>
+</body>
+</html>

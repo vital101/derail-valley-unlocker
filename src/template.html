@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derail Valley Save Unlocker</title>
+<style>
+  :root {
+    --bg: #14181f; --panel: #1c2230; --panel2: #232b3d; --border: #33405a;
+    --text: #e6ebf4; --muted: #9aa7bd; --accent: #ffb347; --ok: #4caf7d; --err: #e06666;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h1 .accent { color: var(--accent); }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .panel h2 { font-size: 16px; margin: 0 0 8px; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; }
+  code {
+    background: var(--panel2); padding: 1px 6px; border-radius: 4px; color: var(--accent);
+    word-break: break-all;
+  }
+  #drop {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 36px 20px; text-align: center;
+    background: var(--panel); transition: border-color .15s, background .15s; cursor: pointer;
+  }
+  #drop.over { border-color: var(--accent); background: #2a2f3a; }
+  #drop .big { font-size: 17px; margin-bottom: 6px; }
+  #drop .small { color: var(--muted); font-size: 13px; }
+  .btns { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  button {
+    background: var(--accent); color: #1a1a1a; border: none; border-radius: 7px;
+    padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .45; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .chip.ok { background: rgba(76,175,125,.18); color: var(--ok); }
+  .chip.done { background: rgba(154,167,189,.18); color: var(--muted); }
+  .chip.err { background: rgba(224,102,102,.18); color: var(--err); }
+  .chip.busy { background: rgba(255,179,71,.18); color: var(--accent); }
+  .detail { color: var(--muted); font-size: 12.5px; }
+  a.dl { color: var(--accent); text-decoration: none; white-space: nowrap; }
+  a.dl:hover { text-decoration: underline; }
+  #summary { display: none; align-items: center; gap: 14px; flex-wrap: wrap; }
+  #summary .count { font-weight: 700; }
+  .warn { color: var(--accent); }
+  details { color: var(--muted); font-size: 13.5px; }
+  details summary { cursor: pointer; color: var(--text); font-weight: 600; margin-bottom: 6px; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .hidden { display: none !important; }
+  #fileList td:first-child { word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Derail Valley <span class="accent">Save Unlocker</span></h1>
+  <div class="sub">Unlocks all train licenses, job licenses, garages and keys in your save files — so every train shows up in the sandbox/FreeRoam spawner.</div>
+
+  <div class="panel">
+    <h2>1. Get your files</h2>
+    <div>Close Derail Valley first, then grab your profile folder:</div>
+    <div style="margin: 8px 0;"><code>%AppData%\LocalLow\Altfuture\Derail Valley\Users</code>
+      <span class="detail">(Win+R, paste that path, Enter — make a backup copy of <code>Users</code> first)</span></div>
+    <div class="detail">You need the <code>*.save</code> files inside each session's <code>Saves</code> folder, and <code>userData.json</code>.</div>
+  </div>
+
+  <div id="drop">
+    <div class="big">Drop files or folders here</div>
+    <div class="small"><code>*.save</code> files &nbsp;·&nbsp; <code>userData.json</code> &nbsp;·&nbsp; the whole <code>Users</code> folder</div>
+    <div class="btns">
+      <button type="button" id="pickFiles">Choose files…</button>
+      <button type="button" id="pickFolder" class="secondary">Choose folder…</button>
+      <input type="file" id="files" multiple class="hidden" accept=".save,.json">
+      <input type="file" id="folder" webkitdirectory directory class="hidden">
+    </div>
+  </div>
+
+  <div class="panel" id="summary">
+    <span class="count" id="sumText"></span>
+    <button type="button" id="dlZip">Download all as ZIP</button>
+    <button type="button" id="clear" class="secondary">Clear</button>
+  </div>
+
+  <div class="panel hidden" id="resultsPanel">
+    <h2>2. Results</h2>
+    <table>
+      <thead><tr><th>File</th><th>Status</th><th>Details</th><th></th></tr></thead>
+      <tbody id="fileList"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>3. Put the files back</h2>
+    <ul>
+      <li>Replace the files in <code>%AppData%\LocalLow\Altfuture\Derail Valley\Users</code> with the patched ones (keep the folder structure — the ZIP preserves it; if you uploaded the <code>Users</code> folder, extract the ZIP into <code>...\Derail Valley\</code>).</li>
+      <li>If Steam Cloud is enabled for the game, turn it off in the game's Steam properties first, or it may overwrite your files.</li>
+      <li>Start Derail Valley and load the session — every locomotive and wagon is now in the spawner.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>How it works &amp; privacy</summary>
+      <ul>
+        <li><b>100% local.</b> This is a single HTML file with no network calls. Your save files never leave your browser.</li>
+        <li>Current game version (PAKY format): each <code>.save</code> is a <code>PAKY</code> container; the main chunk is AES-256-CBC encrypted JSON. The key is derived with .NET's <code>PasswordDeriveBytes</code> (SHA-1, 100 iterations, null salt) from a passphrase compiled into the game — replicated here with the Web Crypto API. The tool decrypts the chunk, writes the full license/garage/key lists into <code>Licenses_General</code>, <code>Licenses_Jobs</code>, <code>Garages</code> and <code>Unlocked_items</code>, re-encrypts and repacks the container.</li>
+        <li><code>userData.json</code> gets an encrypted <code>Progression_state</code> entry (key derived from your profile <code>Signature</code> + <code>"_salty"</code>) containing all unlocked licenses, garages and items, which is what gates "career-only" content in FreeRoam.</li>
+        <li>Every patched file is re-decrypted and verified before it is offered for download. Old (pre-"Simulator") base64 savefiles are not supported.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="sub" style="margin-top:14px;">Single-file build · works offline (save this page and open it in any modern browser) · Chrome/Edge/Firefox/Safari</div>
+</div>
+
+<script>/*__CORE__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
