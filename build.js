@@ -1,5 +1,7 @@
 // Builds the single-file webapp: inlines src/dv-core.js and src/app.js into
-// src/template.html and writes DerailValley-SaveUnlocker.html at the repo root.
+// src/template.html and writes the built HTML in two places:
+//   - DerailValley-SaveUnlocker.html at the repo root (offline download)
+//   - public/index.html (web root for the Dokku static buildpack deploy)
 // Usage: node build.js   (or: npm run build)
 'use strict';
 
@@ -30,3 +32,8 @@ const out = template
 const OUT = path.join(ROOT, 'DerailValley-SaveUnlocker.html');
 fs.writeFileSync(OUT, out);
 console.log('wrote ' + OUT + ' (' + out.length + ' bytes)');
+
+const PUBLIC_OUT = path.join(ROOT, 'public', 'index.html');
+fs.mkdirSync(path.dirname(PUBLIC_OUT), { recursive: true });
+fs.writeFileSync(PUBLIC_OUT, out);
+console.log('wrote ' + PUBLIC_OUT + ' (' + out.length + ' bytes)');

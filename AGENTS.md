@@ -11,8 +11,11 @@ working offline when opened via `file://`.
 
 ```
 derail-valley-unlocker/
-├── DerailValley-SaveUnlocker.html   # BUILT output — do not hand-edit; regenerate with the build
-├── build.js                         # inlines src/ into the template -> root HTML file
+├── DerailValley-SaveUnlocker.html   # BUILT output (offline copy) — do not hand-edit; regenerate with the build
+├── public/index.html                # BUILT output (web root for Dokku static deploy) — committed
+├── build.js                         # inlines src/ into the template -> root HTML + public/index.html
+├── .static                         # marker file for the Dokku static buildpack detection
+├── .buildpacks                     # pins dokku/heroku-buildpack-nginx (prevents nodejs buildpack detection)
 ├── src/
 │   ├── template.html                # page shell + CSS; contains /*__CORE__*/ and /*__APP__*/ placeholders
 │   ├── dv-core.js                   # crypto (PasswordDeriveBytes + AES-256-CBC via Web Crypto), PAKY
@@ -30,13 +33,20 @@ derail-valley-unlocker/
 ## Commands
 
 ```bash
-npm run build    # == node build.js  -> regenerates DerailValley-SaveUnlocker.html
+npm run build    # == node build.js  -> regenerates DerailValley-SaveUnlocker.html and public/index.html
 npm test         # == node test/test-core.js   (Node >= 18, nothing to npm install)
 ```
 
+The hosted copy is deployed to Dokku (`dokku@dokku.re-cycledair.com:derail-valley-unlocker`) with
+the static buildpack (`dokku/heroku-buildpack-nginx`). The one-time server setting is
+`dokku config:set derail-valley-unlocker NGINX_ROOT=public`; deploys are `git push dokku main`.
+The static buildpack serves committed files only (no build step), so both generated HTML files
+must be committed. See the Hosting section in `README.md`.
+
 ## Rules for changes
 
-- **Edit `src/`, never the built HTML.** After any change: `npm run build && npm test` must pass.
+- **Edit `src/`, never the built HTML.** After any change: `npm run build && npm test` must pass,
+  and commit both generated files (`DerailValley-SaveUnlocker.html` and `public/index.html`).
 - **No dependencies, no bundler, no framework** in `src/`. Vanilla JS only, so the output stays one file.
 - **Nothing may touch the network.** The privacy guarantee (files never leave the browser) is a core feature.
 - The crypto in `src/dv-core.js` must match the game byte-for-byte. Reference vectors for the key

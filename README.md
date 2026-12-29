@@ -9,7 +9,9 @@ upload, no tracking. Your save files never leave your machine.
 
 ## Quick start
 
-1. Download/open **`DerailValley-SaveUnlocker.html`** from this repo (repo root). Double-click
+1. Use the hosted copy at **https://derail-valley-unlocker.re-cycledair.com** (the same
+   single-file app — everything still happens client-side in your browser), or download/open
+   **`DerailValley-SaveUnlocker.html`** from this repo (repo root). Double-click
    it — it works offline, no install needed. (To rebuild it from source, see
    [Development](#development).)
 2. **Close Derail Valley.** Then back up your profile folder:
@@ -79,11 +81,40 @@ Layout:
 src/template.html   page shell + CSS (placeholders /*__CORE__*/ and /*__APP__*/)
 src/dv-core.js      crypto + PAKY container + patching + ZIP (UMD: browser global or require())
 src/app.js          UI wiring (drop zone, pickers, results table, downloads)
-build.js            inlines src/ into the template -> repo-root HTML
+build.js            inlines src/ into the template -> DerailValley-SaveUnlocker.html and public/index.html
+public/index.html   generated web root for the Dokku static buildpack deploy (committed)
+DerailValley-SaveUnlocker.html  generated offline copy (committed)
+.static             marker file so the static buildpack is detected on Dokku
+.buildpacks        pins the Dokku static buildpack (dokku/heroku-buildpack-nginx)
 test/test-core.js   self-contained tests: .NET key-derivation vectors, synthetic save/userData
                     round-trips, idempotency, invalid-input rejection, ZIP structure check
 docs/how-it-works.md  technical deep-dive
 ```
+
+## Hosting (Dokku)
+
+The hosted copy is served from `public/index.html` by the official Dokku static buildpack
+(`dokku/heroku-buildpack-nginx`, selected via `.buildpacks` and the `.static` marker). The
+buildpack serves committed files only — it does not run `npm run build` — so the generated
+`public/index.html` (and `DerailValley-SaveUnlocker.html`) must be committed whenever `src/`
+changes.
+
+One-time server setup (app name is `derail-valley-unlocker`):
+
+```bash
+# on the Dokku host (or via SSH as the dokku user)
+dokku config:set derail-valley-unlocker NGINX_ROOT=public
+```
+
+Then deploy:
+
+```bash
+git remote add dokku dokku@dokku.re-cycledair.com:derail-valley-unlocker
+git push dokku main
+```
+
+The app is reachable at https://derail-valley-unlocker.re-cycledair.com (existing vhost);
+only `public/` is served, so source, tests, and docs are not exposed.
 
 Never edit `DerailValley-SaveUnlocker.html` directly — edit `src/` and run `npm run build`.
 
