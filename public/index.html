@@ -117,7 +117,7 @@
     <details>
       <summary>How it works &amp; privacy</summary>
       <ul>
-        <li><b>100% local.</b> This is a single HTML file with no network calls. Your save files never leave your browser.</li>
+        <li><b>Your files stay local.</b> All decryption and patching happens in your browser; your save files never leave your machine. The offline HTML file makes no network calls at all. The hosted page at <code>derail-valley-unlocker.re-cycledair.com</code> loads Umami analytics and session-replay/heatmap scripts only on that domain; these record page interactions (including text shown on the page, such as dropped filenames), never your files.</li>
         <li>Current game version (PAKY format): each <code>.save</code> is a <code>PAKY</code> container; the main chunk is AES-256-CBC encrypted JSON. The key is derived with .NET's <code>PasswordDeriveBytes</code> (SHA-1, 100 iterations, null salt) from a passphrase compiled into the game — replicated here with the Web Crypto API. The tool decrypts the chunk, writes the full license/garage/key lists into <code>Licenses_General</code>, <code>Licenses_Jobs</code>, <code>Garages</code> and <code>Unlocked_items</code>, re-encrypts and repacks the container.</li>
         <li><code>userData.json</code> gets an encrypted <code>Progression_state</code> entry (key derived from your profile <code>Signature</code> + <code>"_salty"</code>) containing all unlocked licenses, garages and items, which is what gates "career-only" content in FreeRoam.</li>
         <li>Every patched file is re-decrypted and verified before it is offered for download. Old (pre-"Simulator") base64 savefiles are not supported.</li>
@@ -645,6 +645,23 @@
     results.forEach(r => { if (r.blobUrl) URL.revokeObjectURL(r.blobUrl); });
     results.length = 0;
     render();
+  });
+})();
+</script>
+<script>
+(function () {
+  if (location.origin !== 'https://derail-valley-unlocker.re-cycledair.com') return;
+  var websiteId = 'bf4e4bb0-29b0-46cf-91e6-f1d9f9e830da';
+  [
+    'https://umami-analytics.re-cycledair.com/script.js',
+    'https://umami-analytics.re-cycledair.com/recorder.js'
+  ].forEach(function (src) {
+    var s = document.createElement('script');
+    s.defer = true;
+    s.async = false;
+    s.src = src;
+    s.setAttribute('data-website-id', websiteId);
+    document.head.appendChild(s);
   });
 })();
 </script>

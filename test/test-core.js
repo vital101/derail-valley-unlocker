@@ -3,6 +3,7 @@
 // Run: node test/test-core.js   (or: npm test)   — requires Node >= 18.
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const C = require(path.join(__dirname, '..', 'src', 'dv-core.js'));
 
@@ -156,6 +157,17 @@ async function main() {
   assert(entries[0].name === 'Users/000_x/Saves/00000_a.save' && entries[1].name === 'Users/000_x/userData.json', 'entry names/paths preserved');
   assert(C.crc32(entries[0].data) === entries[0].crc && Buffer.from(entries[0].data).equals(Buffer.from(r1.bytes)), 'entry 0 crc + data roundtrip');
   assert(Buffer.from(entries[1].data).equals(Buffer.from(r3.bytes)), 'entry 1 data roundtrip');
+
+  console.log('8) analytics are hosted-only and origin-guarded');
+  const offlineHtml = fs.readFileSync(path.join(__dirname, '..', 'DerailValley-SaveUnlocker.html'), 'utf8');
+  const hostedHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const needle of ['umami-analytics.re-cycledair.com', 'bf4e4bb0-29b0-46cf-91e6-f1d9f9e830da']) {
+    assert(!offlineHtml.includes(needle), 'offline build does not contain ' + needle);
+    assert(hostedHtml.includes(needle), 'hosted build contains ' + needle);
+  }
+  assert(hostedHtml.includes("location.origin !== 'https://derail-valley-unlocker.re-cycledair.com'"), 'hosted analytics loader requires production origin');
+  assert(hostedHtml.includes('https://umami-analytics.re-cycledair.com/script.js'), 'hosted build references tracker');
+  assert(hostedHtml.includes('https://umami-analytics.re-cycledair.com/recorder.js'), 'hosted build references recorder');
 
   console.log(failures === 0 ? '\nALL TESTS PASS' : '\n' + failures + ' FAILURE(S)');
   process.exit(failures === 0 ? 0 : 1);

@@ -6,8 +6,9 @@ A single-file webapp that unlocks **everything** in Derail Valley save files: al
 licenses, all job licenses, all garages, and the key items — so every locomotive and wagon
 shows up in the sandbox/FreeRoam spawner without having to earn anything.
 
-**100% client-side.** Open the HTML file in any modern browser — there is no server, no
-upload, no tracking. Your save files never leave your machine.
+**100% client-side.** Open the HTML file in any modern browser — there is no server and no
+upload. The offline copy makes no network requests and has no tracking; the hosted copy loads
+Umami analytics/session replay only on its production domain. Your save files never leave your machine.
 
 ## Quick start
 
@@ -61,7 +62,12 @@ unlocks, and how the values were reverse-engineered — are in **[docs/how-it-wo
 
 ## Privacy & safety
 
-- Single HTML file, zero network requests, no external resources — safe to use offline.
+- Single HTML file, safe to use offline: the offline copy makes zero network requests and loads
+  no external resources.
+- The hosted copy at `derail-valley-unlocker.re-cycledair.com` additionally loads Umami analytics
+  and session-replay/heatmap scripts on that exact origin only (guarded in JS, so previews and
+  local copies stay silent). These record page interactions; save file contents are never sent.
+  Session replays may include text shown on the page, such as dropped filenames.
 - All decryption/patching happens in your browser tab; nothing is sent anywhere.
 - Every patched file is verified (re-decrypted, lists checked) before download.
 - Patching is idempotent — running the tool on already-unlocked files changes nothing.
@@ -83,7 +89,8 @@ Layout:
 src/template.html   page shell + CSS (placeholders /*__CORE__*/ and /*__APP__*/)
 src/dv-core.js      crypto + PAKY container + patching + ZIP (UMD: browser global or require())
 src/app.js          UI wiring (drop zone, pickers, results table, downloads)
-build.js            inlines src/ into the template -> DerailValley-SaveUnlocker.html and public/index.html
+build.js            inlines src/ into the template -> DerailValley-SaveUnlocker.html (offline, no analytics)
+                    and public/index.html (hosted, origin-gated Umami analytics + recorder)
 public/index.html   generated web root for the Dokku static buildpack deploy (committed)
 DerailValley-SaveUnlocker.html  generated offline copy (committed)
 .static             marker file so the static buildpack is detected on Dokku
@@ -117,6 +124,12 @@ git push dokku main
 
 The app is reachable at https://derail-valley-unlocker.re-cycledair.com (existing vhost);
 only `public/` is served, so source, tests, and docs are not exposed.
+
+Only `public/index.html` includes the Umami tracker and session-replay/heatmap loader (website ID
+`bf4e4bb0-29b0-46cf-91e6-f1d9f9e830da`). The loader checks
+`location.origin === 'https://derail-valley-unlocker.re-cycledair.com'` before injecting the
+scripts, so local/preview copies stay silent; `DerailValley-SaveUnlocker.html` contains no
+analytics code at all.
 
 Never edit `DerailValley-SaveUnlocker.html` directly — edit `src/` and run `npm run build`.
 

@@ -3,9 +3,12 @@
 ## What this repo is
 
 A single-file, dependency-free webapp that unlocks all trains, licenses, garages and
-keys in Derail Valley save files (current "PAKY" save format). The app runs **100%
-client-side**: no network calls, no CDNs, no analytics. The built HTML must keep
-working offline when opened via `file://`.
+keys in Derail Valley save files (current "PAKY" save format). All save processing runs
+**100% client-side**. The offline build (`DerailValley-SaveUnlocker.html`) makes no
+network calls and has no analytics/CDNs. The hosted build (`public/index.html`) loads
+Umami analytics + session replay only on `https://derail-valley-unlocker.re-cycledair.com`
+via an exact-origin check in its loader. Both built HTML files must keep working offline
+when opened via `file://`.
 
 ## Repository layout
 
@@ -48,7 +51,11 @@ must be committed. See the Hosting section in `README.md`.
 - **Edit `src/`, never the built HTML.** After any change: `npm run build && npm test` must pass,
   and commit both generated files (`DerailValley-SaveUnlocker.html` and `public/index.html`).
 - **No dependencies, no bundler, no framework** in `src/`. Vanilla JS only, so the output stays one file.
-- **Nothing may touch the network.** The privacy guarantee (files never leave the browser) is a core feature.
+- **Offline build stays network-free; hosted analytics only on production.** The privacy guarantee
+  (save files never leave the browser) is a core feature. Only `public/index.html` may contain
+  analytics, and only behind an exact-origin check for
+  `https://derail-valley-unlocker.re-cycledair.com`; `DerailValley-SaveUnlocker.html` must
+  contain none.
 - The crypto in `src/dv-core.js` must match the game byte-for-byte. Reference vectors for the key
   derivation live in `test/test-core.js` (generated with .NET's `PasswordDeriveBytes`). If the game
   updates its save format, change `dv-core.js`, the vectors, and `docs/how-it-works.md` together.
